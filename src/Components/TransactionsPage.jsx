@@ -18,7 +18,7 @@ export default function TransactionsPage({ user, sales }) {
         {rows.length === 0 ? (
           <p className="text-sm text-[#6b4a52]">No sales yet.</p>
         ) : (
-          <table className="w-full min-w-[560px] text-left text-sm">
+          <table className="w-full min-w-140 text-left text-sm">
             <thead>
               <tr className="border-b border-[#f0e4d8] text-[#6b4a52]">
                 <th className={th}>Date and time</th>
