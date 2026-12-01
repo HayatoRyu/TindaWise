@@ -3,9 +3,6 @@ import Dashboard from "./Components/Dashboard";
 import Sidebar from "./Components/Sidebar";
 import TransactionsPage from "./Components/TransactionsPage";
 import NewSaleModal from "./Components/NewSaleModal";
-import ProductsPage from "./Components/ProductsPage";
-import InventoryPage from "./Components/InventoryPage";
-import AlertsPage from "./Components/AlertsPage";
 import {useEffect, useState} from "react";
 import { INITIAL_PRODUCTS, peso} from "./data/products";
 
@@ -17,12 +14,13 @@ const load = (key, fallback) => {
   }
 };
 
+
+
 function App() {
 
   const [user, setUser] = useState(null);
   const [products, setProducts] = useState(() => load("tw_products", INITIAL_PRODUCTS));
-  const [sales, setSales] = useState(() => load("tw_sales", []));
-  const [movements, setMovements] = useState(() => load("tw_movements", []));
+  const [sales, setSales] = useState(() => load ("tw_sales",[]));
   const [notice, setNotice] = useState("");
   const [saleOpen, setSaleOpen] = useState(false);
   const [page, setPage] = useState("dashboard");
@@ -30,7 +28,6 @@ function App() {
 
   useEffect(() => localStorage.setItem("tw_products", JSON.stringify(products)), [products]);
   useEffect(() => localStorage.setItem("tw_sales", JSON.stringify(sales)), [sales]);
-  useEffect(() => localStorage.setItem("tw_movements", JSON.stringify(movements)), [movements]);
 
   const go = (nextPage, param = null) => {
     setPageParam(param);
@@ -93,39 +90,6 @@ function App() {
     setTimeout(() => setNotice(""), 5000);
   };
 
-  const saveProduct = (data, id) => {
-    if (id === null) {
-      setProducts((prev) => [...prev, { id: Date.now(), ...data }]);
-    } else {
-      setProducts((prev) =>
-        prev.map((p) =>
-          p.id === id
-            ? { ...p, name: data.name, category: data.category, cost: data.cost, price: data.price, min: data.min }
-            : p
-        )
-      );
-    }
-  };
-
-  const adjustStock = (id, signedQty, reason) => {
-    const product = products.find((p) => p.id === id);
-    if (!product) return;
-    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, stock: p.stock + signedQty } : p)));
-    setMovements((prev) => [
-      {
-        id: Date.now(),
-        productId: id,
-        productName: product.name,
-        type: "Manual adjustment",
-        qty: signedQty,
-        reason,
-        by: user.name,
-        createdAt: new Date().toISOString(),
-      },
-      ...prev,
-    ]);
-  };
-
   if (!user) return <LoginPage onLogin={handleLogin} />;
 
   const isOwner = user.role === "owner";
@@ -151,32 +115,15 @@ function App() {
             <Dashboard user={user} products={products} sales={sales} onNewSale={() => setSaleOpen(true)} />
           )}
 
-          {page === "transactions" && <TransactionsPage user={user} sales={sales} />}
-
-          {page === "products" && isOwner && (
-            <ProductsPage products={products} isOwner={isOwner} onSave={saveProduct} />
+            {page === "transactions" && <TransactionsPage user={user} sales={sales} />}
+          </div>
+        </main>
+        {saleOpen && (
+          <NewSaleModal products={products} onComplete={handleComplete} onClose={() => setSaleOpen(false)} />
           )}
-
-          {page === "inventory" && (
-            <InventoryPage
-              key={pageParam ?? "none"}
-              products={products}
-              movements={movements}
-              initialAdjustId={pageParam}
-              onAdjust={adjustStock}
-            />
-          )}
-
-          {page === "alerts" && isOwner && (
-            <AlertsPage products={products} onNavigate={go} />
-          )}
-        </div>
-      </main>
-      {saleOpen && (
-        <NewSaleModal products={products} onComplete={handleComplete} onClose={() => setSaleOpen(false)} />
-      )}
-    </div>
-  );
-}
+      </div>
+     );
+    }
+  
 
 export default App;
