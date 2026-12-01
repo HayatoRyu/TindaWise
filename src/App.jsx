@@ -5,7 +5,7 @@ import TransactionsPage from "./Components/TransactionsPage";
 import NewSaleModal from "./Components/NewSaleModal";
 import ProductsPage from "./Components/ProductsPage";
 import InventoryPage from "./Components/InventoryPage";
-import AlertsPage from "./Components/AlertsPage";
+import AlertPage from "./Components/AlertPage";
 import ReportsPage from "./Components/ReportsPage";
 import ExpensesPage from "./Components/ExpensesPage";
 import UsersPage from "./Components/UsersPage";
@@ -187,7 +187,7 @@ function App() {
           )}
 
           {page === "alerts" && isOwner && (
-            <AlertsPage products={products} onNavigate={go} />
+            <AlertPage products={products} onNavigate={go} />
           )}
 
           {page === "reports" && isOwner && (
