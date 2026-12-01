@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 import {peso} from "../data/products";
 
-export default function NewSaleModal({products, onComplete, onClose}) {
+export default function NewSaleModal({ products, onComplete, onClose }) {
     const[query, setQuery] = useState("");
     const[cart, setCart] = useState({});
 
@@ -28,7 +28,7 @@ export default function NewSaleModal({products, onComplete, onClose}) {
      const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
      const visible = products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
 
-     const qtyBtn = "h-11 w-11 cursor-pointer rounded-[10px] border border-[#cdb8b0] text-lg font-bold focus-visible:outline-3 focus-visible:outline-gold";
+     const qtyBtn = "h-11 w-11 shrink-0 cursor-pointer rounded-[10px] border ... focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-40";
 
      return (
         <div className="fixed inset-0 z-10 flex items-center justify-center bg-wine/70 p-4">
@@ -77,15 +77,15 @@ export default function NewSaleModal({products, onComplete, onClose}) {
                             <p className="text-sm text-[#6b4a52]">Add products to start the order.</p>
                         ):(
                             <ul>
-                                {lines.map((l) => (<li key={l.id} className="flex items-center justify-between gap-2 border-b border-[#f0e4d8] py-2 text-sm last:border-0">
+                                {lines.map((l) => (<li key={l.id} className="flex items-center gap-2 border-b ...">
                                     <span className="min-w-0 flex-1 truncate">{l.name}</span>
                                     <button aria-label={`Decrease ${l.name}`} className={qtyBtn} onClick={() => setQty(l, l.qty - 1)}>−</button>
-                                    <span className="w-6 text-center font-semibold">{l.qty}</span>
+                                    <span className="w-6 text-center font-semibold tabular-nums">{l.qty}</span>
                                     <button aria-label={`Increase ${l.name}`} className={qtyBtn} onClick={() => setQty(l, l.qty + 1)} disabled={l.qty >= l.stock}>+</button>
-                                    <span className="w-20 text-right font-bold">{peso(l.price * l.qty)}</span>
+                                    <span className="w-20 text-right font-bold tabular-nums">{peso(l.price * l.qty)}</span>
 
                                 </li>
-                                ))};
+                                ))}
                             </ul>
                         )}
                          <div className="mt-auto flex items-center justify-between text-xl font-bold">
