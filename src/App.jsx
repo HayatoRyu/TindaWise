@@ -3,32 +3,39 @@ import Dashboard from "./Components/Dashboard";
 import Sidebar from "./Components/Sidebar";
 import TransactionsPage from "./Components/TransactionsPage";
 import NewSaleModal from "./Components/NewSaleModal";
+import ProductsPage from "./Components/ProductsPage";
+import InventoryPage from "./Components/InventoryPage";
+import AlertsPage from "./Components/AlertsPage";
 import {useEffect, useState} from "react";
 import { INITIAL_PRODUCTS, peso} from "./data/products";
 
- const load = (key, fallback) => {
+const load = (key, fallback) => {
   try{
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
   } catch{
     return fallback;
   }
- };
-
-
+};
 
 function App() {
-  
-  const [user,setUser] = useState(null);
+
+  const [user, setUser] = useState(null);
   const [products, setProducts] = useState(() => load("tw_products", INITIAL_PRODUCTS));
-  const [sales, setSales] = useState(() => load ("tw_sales",[]));
+  const [sales, setSales] = useState(() => load("tw_sales", []));
+  const [movements, setMovements] = useState(() => load("tw_movements", []));
   const [notice, setNotice] = useState("");
   const [saleOpen, setSaleOpen] = useState(false);
   const [page, setPage] = useState("dashboard");
-
+  const [pageParam, setPageParam] = useState(null);
 
   useEffect(() => localStorage.setItem("tw_products", JSON.stringify(products)), [products]);
   useEffect(() => localStorage.setItem("tw_sales", JSON.stringify(sales)), [sales]);
+  useEffect(() => localStorage.setItem("tw_movements", JSON.stringify(movements)), [movements]);
 
+  const go = (nextPage, param = null) => {
+    setPageParam(param);
+    setPage(nextPage);
+  };
 
   const handleLogin = async (role, { username, password }) => {
     if (password.length < 6) throw new Error("Incorrect username or password.");
@@ -38,21 +45,22 @@ function App() {
   const handleLogout = () => {
     setUser(null);
     setSaleOpen(false);
+    go("dashboard");
   };
 
   const completeSale = (cart) => {
     const items = cart.map(({ id, qty }) => {
       const p = products.find((x) => x.id === id);
       return { id, name: p.name, price: p.price, cost: p.cost, qty };
-       });
+    });
 
-  const sale = {
-    id: Date.now(),
-    items,
-    total: items.reduce((s, i) => s + i.price * i.qty, 0),
-    profit: items.reduce((s, i) => s + (i.price - i.cost) * i.qty, 0),
-    cashier: user.name,
-    createdAt: new Date().toISOString(),
+    const sale = {
+      id: Date.now(),
+      items,
+      total: items.reduce((s, i) => s + i.price * i.qty, 0),
+      profit: items.reduce((s, i) => s + (i.price - i.cost) * i.qty, 0),
+      cashier: user.name,
+      createdAt: new Date().toISOString(),
     };
 
     setSales((prev) => [sale, ...prev]);
@@ -62,6 +70,19 @@ function App() {
         return line ? { ...p, stock: p.stock - line.qty } : p;
       })
     );
+    setMovements((prev) => [
+      ...items.map((i) => ({
+        id: `${sale.id}-${i.id}`,
+        productId: i.id,
+        productName: i.name,
+        type: "Sale deduction",
+        qty: -i.qty,
+        reason: "Sale",
+        by: user.name,
+        createdAt: sale.createdAt,
+      })),
+      ...prev,
+    ]);
     return sale;
   };
 
@@ -72,37 +93,90 @@ function App() {
     setTimeout(() => setNotice(""), 5000);
   };
 
-     if (!user) return <LoginPage onLogin={handleLogin} />;
+  const saveProduct = (data, id) => {
+    if (id === null) {
+      setProducts((prev) => [...prev, { id: Date.now(), ...data }]);
+    } else {
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === id
+            ? { ...p, name: data.name, category: data.category, cost: data.cost, price: data.price, min: data.min }
+            : p
+        )
+      );
+    }
+  };
 
-     return(
-      <div className="flex min-h-screen flex-col bg-cream font-sans text-wine md:flex-row">
-        <Sidebar 
+  const adjustStock = (id, signedQty, reason) => {
+    const product = products.find((p) => p.id === id);
+    if (!product) return;
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, stock: p.stock + signedQty } : p)));
+    setMovements((prev) => [
+      {
+        id: Date.now(),
+        productId: id,
+        productName: product.name,
+        type: "Manual adjustment",
+        qty: signedQty,
+        reason,
+        by: user.name,
+        createdAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+  };
+
+  if (!user) return <LoginPage onLogin={handleLogin} />;
+
+  const isOwner = user.role === "owner";
+
+  return (
+    <div className="flex min-h-screen flex-col bg-cream font-sans text-wine md:flex-row">
+      <Sidebar
         user={user}
         active={page}
-        onNavigate={setPage}
+        onNavigate={go}
         onSell={() => setSaleOpen(true)}
-        onLogout={handleLogout}        
-        />
-        <main className="min-w-0 flex-1 p-6 sm:p-10">
-          <div className="mx-auto flex max-w-6xl flex-col gap-6">
-            {notice && (
-              <p role="status" className="rounded-[10px] bg-[#d3f1e2] px-4 py-3 text-sm font-semibold text-[#0b5a36]">
-                {notice}
-              </p>
-            )}
-             {page === "dashboard" && (
-              <Dashboard user={user} products={products} sales={sales} onNewSale={() => setSaleOpen(true)} />
-              )}
-
-            {page === "transactions" && <TransactionsPage user={user} sales={sales} />}
-          </div>
-        </main>
-        {saleOpen && (
-          <NewSaleModal products={products} onComplete={handleComplete} onClose={() => setSaleOpen(false)} />
+        onLogout={handleLogout}
+      />
+      <main className="min-w-0 flex-1 p-6 sm:p-10">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6">
+          {notice && (
+            <p role="status" className="rounded-[10px] bg-[#d3f1e2] px-4 py-3 text-sm font-semibold text-[#0b5a36]">
+              {notice}
+            </p>
           )}
-      </div>
-     );
-    }
-  
+
+          {page === "dashboard" && (
+            <Dashboard user={user} products={products} sales={sales} onNewSale={() => setSaleOpen(true)} />
+          )}
+
+          {page === "transactions" && <TransactionsPage user={user} sales={sales} />}
+
+          {page === "products" && isOwner && (
+            <ProductsPage products={products} isOwner={isOwner} onSave={saveProduct} />
+          )}
+
+          {page === "inventory" && (
+            <InventoryPage
+              key={pageParam ?? "none"}
+              products={products}
+              movements={movements}
+              initialAdjustId={pageParam}
+              onAdjust={adjustStock}
+            />
+          )}
+
+          {page === "alerts" && isOwner && (
+            <AlertsPage products={products} onNavigate={go} />
+          )}
+        </div>
+      </main>
+      {saleOpen && (
+        <NewSaleModal products={products} onComplete={handleComplete} onClose={() => setSaleOpen(false)} />
+      )}
+    </div>
+  );
+}
 
 export default App;
