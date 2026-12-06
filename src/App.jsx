@@ -26,7 +26,7 @@ const SEED_USERS = [
 
 function App() {
 
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => load("tw_user", null));
   const [products, setProducts] = useState(() => load("tw_products", INITIAL_PRODUCTS));
   const [sales, setSales] = useState(() => load("tw_sales", []));
   const [movements, setMovements] = useState(() => load("tw_movements", []));
@@ -34,7 +34,7 @@ function App() {
   const [users, setUsers] = useState(() => load("tw_users", SEED_USERS));
   const [notice, setNotice] = useState("");
   const [saleOpen, setSaleOpen] = useState(false);
-  const [page, setPage] = useState("dashboard");
+  const [page, setPage] = useState(() => load("tw_page", "dashboard"));
   const [pageParam, setPageParam] = useState(null);
 
   useEffect(() => localStorage.setItem("tw_products", JSON.stringify(products)), [products]);
@@ -42,6 +42,12 @@ function App() {
   useEffect(() => localStorage.setItem("tw_movements", JSON.stringify(movements)), [movements]);
   useEffect(() => localStorage.setItem("tw_expenses", JSON.stringify(expenses)), [expenses]);
   useEffect(() => localStorage.setItem("tw_users", JSON.stringify(users)), [users]);
+  useEffect(() => {
+  if (user) localStorage.setItem("tw_user", JSON.stringify(user));
+  else localStorage.removeItem("tw_user");
+  }, [user]);
+
+  useEffect(() => localStorage.setItem("tw_page", JSON.stringify(page)), [page]);
 
   const go = (nextPage, param = null) => {
     setPageParam(param);
