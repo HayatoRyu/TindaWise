@@ -1,0 +1,2 @@
+# Copy this file to application-local.properties and fill it in. Do NOT commit the real one.
+spring.datasource.password=YOUR_MYSQL_PASSWORD
