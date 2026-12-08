@@ -11,6 +11,7 @@ import ExpensesPage from "./Components/ExpensesPage";
 import UsersPage from "./Components/UsersPage";
 import {useEffect, useState} from "react";
 import { INITIAL_PRODUCTS, peso} from "./data/products";
+import * as api from "./api";
 
 const load = (key, fallback) => {
   try{
@@ -55,11 +56,13 @@ function App() {
   };
 
   const handleLogin = async (role, { username, password }) => {
-    if (password.length < 6) throw new Error("Incorrect username or password.");
-    setUser({ role, name: username });
+    const res = await api.login(role, username, password);
+    localStorage.setItem("tw_token", res.token);
+    setUser({ role: res.role, name: res.name });
   };
 
   const handleLogout = () => {
+    localStorage.removeItem("tw_token");
     setUser(null);
     setSaleOpen(false);
     go("dashboard");
