@@ -17,7 +17,7 @@ const smallButton =
 
 const emptyForm = { name: "", category: "", cost: "", price: "", stock: "", min: "10" };
 
-function ProductModal({ product, products, categories, onSave, onClose }) {
+export function ProductModal({ product, products, categories, onSave, onClose }) {
   const editing = product !== null;
   const [form, setForm] = useState(
     editing
@@ -212,7 +212,7 @@ export default function ProductsPage({ products, isOwner, onSave }) {
       </div>
 
       <section className="overflow-x-auto rounded-2xl border border-[#ebddd0] bg-white p-6">
-        <table className="w-full min-w-[640px] text-left text-sm">
+        <table className="w-full min-w-160 text-left text-sm">
           <thead>
             <tr>
               <th className={th}>Product</th>

@@ -10,7 +10,7 @@ const buttonClass =
   "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold " +
   "disabled:cursor-not-allowed disabled:opacity-60";
 
-export default function LoginPage({onLogin}){
+export default function LoginPage({onLogin, onShowRegister, successMessage}){
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -100,6 +100,12 @@ export default function LoginPage({onLogin}){
                 </div>
             </div>
 
+            {successMessage && (
+                <p role="status" className="rounded-[10px] bg-[#d3f1e2] px-3 py-2 text-sm font-semibold text-[#0b5a36]">
+                {successMessage}
+                </p>
+            )}
+
             {error && (<p role = "alert" className="text-sm text-red-600">{error}</p>)}
 
             <button
@@ -118,6 +124,19 @@ export default function LoginPage({onLogin}){
                 >
                 {loading === "cashier" ? "Logging in..." : "Log in as Cashier"}
             </button>
+
+            <p className="text-center text-sm">
+                No account yet?{" "}
+            <button
+                type="button"
+                onClick={onShowRegister}
+                disabled={busy}
+                className="cursor-pointer font-semibold text-berry underline focus-visible:outline-3 focus-visible:outline-gold"
+                >
+                Register
+            </button>
+            </p>
+
             </form>
         </section>
     </div>

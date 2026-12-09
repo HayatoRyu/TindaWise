@@ -109,7 +109,7 @@ export default function UsersPage({ users, onAdd }) {
         </form>
 
         <section className="overflow-x-auto rounded-2xl border border-[#ebddd0] bg-white p-6">
-          <table className="w-full min-w-[420px] text-left text-sm">
+          <table className="w-full min-w-105 text-left text-sm">
             <thead>
               <tr>
                 <th className={th}>Name</th>

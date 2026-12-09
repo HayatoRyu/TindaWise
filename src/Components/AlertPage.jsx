@@ -17,7 +17,7 @@ export default function AlertsPage({ products, onNavigate }) {
         {alerts.length === 0 ? (
           <p className="py-4 text-center text-sm text-[#6b4a52]">All products are above their minimum stock level.</p>
         ) : (
-          <table className="w-full min-w-[520px] text-left text-sm">
+          <table className="w-full min-w-130 text-left text-sm">
             <thead>
               <tr>
                 <th className={th}>Product</th>

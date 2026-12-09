@@ -172,7 +172,7 @@ export default function ReportsPage({ sales, products, expenses }) {
 
       <section className="overflow-x-auto rounded-2xl border border-[#ebddd0] bg-white p-6">
         <h2 className="mb-3 text-lg font-bold">Best-selling</h2>
-        <table className="w-full min-w-[420px] text-left text-sm">
+        <table className="w-full min-w-105 text-left text-sm">
           <thead>
             <tr>
               <th className={th}>Product</th>

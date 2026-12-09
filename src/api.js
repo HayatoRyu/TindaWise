@@ -29,6 +29,8 @@ const put = (path, data) => request(path, { method: "PUT", body: JSON.stringify(
 
 export const login = (role, username, password) => post("/auth/login", { role, username, password });
 
+export const register = (role, name, username, password) => post("/auth/register", { role, name, username, password });
+
 
 export const getSummary = () => request("/dashboard/summary");
 

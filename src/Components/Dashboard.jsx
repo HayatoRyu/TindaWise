@@ -12,7 +12,7 @@ function StatCard({label, value, accent}){
 }
 
 
-export default function Dashboard({sales, onNewSale, products, user}) {
+export default function Dashboard({sales, onNewSale, onAddProduct, products, user}) {
 
     const isOwner = user.role === "owner";
     const today = new Date().toDateString();
@@ -30,11 +30,23 @@ export default function Dashboard({sales, onNewSale, products, user}) {
                         </h1>
                         <p className="mt-1 text-sm text-[#6b4a52]">Here is how your store is doing today.</p>
                     </div>
+                    <div className="flex flex-wrap gap-3">
+                    
+                    {isOwner && (
+                        <button
+                            type="button"
+                            onClick={onAddProduct}
+                            className="min-h-11 cursor-pointer rounded-[10px] bg-wine px-5 font-semibold text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold">
+                            + Add Product
+                        </button>
+                    )}
+
                     <button 
                         onClick={onNewSale}
                         className="min-h-11 cursor-pointer rounded-[10px] bg-gold px-5 font-semibold text-wine focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-berry">
                         + New Sale
-                        </button>
+                    </button>
+                    </div>
                 </div>
 
                 <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
@@ -53,7 +65,7 @@ export default function Dashboard({sales, onNewSale, products, user}) {
                         ):(
                            <ul>
                             {sales.slice(0, 8).map((s) => (
-                                <li key={s.id} className="flex items-start justify-between gap-4 ...">
+                                <li key={s.id} className="flex items-start justify-between gap-4 border-b border-[#f0e4d8] py-3 last:border-0">
                                     <div className="min-w-0">
                                         <p className="text-sm font-semibold">
                                             {s.items.map((i) => `${i.name} × ${i.qty}`).join(", ")}
@@ -82,7 +94,7 @@ export default function Dashboard({sales, onNewSale, products, user}) {
                                     <li key={p.id} className={`${cols} border-b border-[#f0e4d8] py-3 text-sm last:border-0`}>
                                         <span className="truncate">{p.name}</span>
                                         <span className="text-right tabular-nums">{p.stock}</span>
-                                        <span className={`rounded-full py-0.5 text-center text-xs font-bold ...`}>
+                                        <span className={`rounded-full py-0.5 text-center text-xs font-bold ${low ? "bg-[#ffd9dc] text-[#8a0012]" : "bg-[#d3f1e2] text-[#0b5a36]"}`}>
                                             {low ? "LOW" : "OK"}
                                         </span>
                                     </li>

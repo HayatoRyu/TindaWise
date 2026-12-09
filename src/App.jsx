@@ -3,15 +3,16 @@ import Dashboard from "./Components/Dashboard";
 import Sidebar from "./Components/Sidebar";
 import TransactionsPage from "./Components/TransactionsPage";
 import NewSaleModal from "./Components/NewSaleModal";
-import ProductsPage from "./Components/ProductsPage";
+import ProductsPage, {ProductModal} from "./Components/ProductsPage";
 import InventoryPage from "./Components/InventoryPage";
 import AlertPage from "./Components/AlertPage";
 import ReportsPage from "./Components/ReportsPage";
 import ExpensesPage from "./Components/ExpensesPage";
 import UsersPage from "./Components/UsersPage";
 import {useEffect, useState} from "react";
-import { INITIAL_PRODUCTS, peso} from "./data/products";
+import {peso} from "./data/products";
 import * as api from "./api";
+import RegisterPage from "./Components/RegisterPage";
 
 const load = (key, fallback) => {
   try{
@@ -21,28 +22,71 @@ const load = (key, fallback) => {
   }
 };
 
-const SEED_USERS = [
-  { id: 1, name: "Hayato Ryu", username: "owner", password: "owner123", role: "owner" },
-];
+const SEED_USERS = [];
+
+const fromApi = (p) => ({
+  id: p.id,
+  name: p.name,
+  category: p.category ?? "",
+  cost: p.cost,
+  price: p.price,
+  stock: p.stock,
+  min: p.minStock,
+});
 
 function App() {
 
   const [user, setUser] = useState(() => load("tw_user", null));
-  const [products, setProducts] = useState(() => load("tw_products", INITIAL_PRODUCTS));
+  const [products, setProducts] = useState([]);
   const [sales, setSales] = useState(() => load("tw_sales", []));
   const [movements, setMovements] = useState(() => load("tw_movements", []));
   const [expenses, setExpenses] = useState(() => load("tw_expenses", []));
   const [users, setUsers] = useState(() => load("tw_users", SEED_USERS));
   const [notice, setNotice] = useState("");
   const [saleOpen, setSaleOpen] = useState(false);
+  const [addProductOpen, setAddProductOpen] = useState(false);
   const [page, setPage] = useState(() => load("tw_page", "dashboard"));
   const [pageParam, setPageParam] = useState(null);
+  const [authView, setAuthView] = useState("login");
+  const [registered, setRegistered] = useState("");
 
-  useEffect(() => localStorage.setItem("tw_products", JSON.stringify(products)), [products]);
+  useEffect(() => {
+  if (!user) return;
+  let cancelled = false;
+
+  api.getProducts()
+    .then((list) => {
+      if (!cancelled) setProducts(list.map(fromApi));
+    })
+    .catch((err) => {
+      if (!cancelled) setNotice(err.message);
+    });
+
+  return () => {
+    cancelled = true;
+    };
+  }, [user]);
+
+  useEffect(() => {
+  if (!user || user.role !== "owner") return;
+  let cancelled = false;
+
+  api.getUsers()
+    .then((list) => {
+      if (!cancelled) setUsers(list);
+    })
+    .catch((err) => {
+      if (!cancelled) setNotice(err.message);
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}, [user]);
+
   useEffect(() => localStorage.setItem("tw_sales", JSON.stringify(sales)), [sales]);
   useEffect(() => localStorage.setItem("tw_movements", JSON.stringify(movements)), [movements]);
   useEffect(() => localStorage.setItem("tw_expenses", JSON.stringify(expenses)), [expenses]);
-  useEffect(() => localStorage.setItem("tw_users", JSON.stringify(users)), [users]);
   useEffect(() => {
   if (user) localStorage.setItem("tw_user", JSON.stringify(user));
   else localStorage.removeItem("tw_user");
@@ -59,6 +103,12 @@ function App() {
     const res = await api.login(role, username, password);
     localStorage.setItem("tw_token", res.token);
     setUser({ role: res.role, name: res.name });
+  };
+
+  const handleRegister = async (role, { name, username, password }) => {
+  await api.register(role, name, username, password);
+  setRegistered("Account created. You can log in now.");
+  setAuthView("login");
   };
 
   const handleLogout = () => {
@@ -113,18 +163,20 @@ function App() {
     setTimeout(() => setNotice(""), 5000);
   };
 
-  const saveProduct = (data, id) => {
-    if (id === null) {
-      setProducts((prev) => [...prev, { id: Date.now(), ...data }]);
-    } else {
-      setProducts((prev) =>
-        prev.map((p) =>
-          p.id === id
-            ? { ...p, name: data.name, category: data.category, cost: data.cost, price: data.price, min: data.min }
-            : p
-        )
-      );
-    }
+  const saveProduct = async (data, id) => {
+  const body = {
+    name: data.name,
+    category: data.category,
+    cost: data.cost,
+    price: data.price,
+    stock: data.stock,
+    minStock: data.min,
+  };
+  const saved = id === null ? await api.createProduct(body) : await api.updateProduct(id, body);
+  const product = fromApi(saved);
+  setProducts((prev) =>
+    id === null ? [...prev, product] : prev.map((p) => (p.id === id ? product : p))
+    );
   };
 
   const adjustStock = (id, signedQty, reason) => {
@@ -150,11 +202,30 @@ function App() {
     setExpenses((prev) => [{ id: Date.now(), ...data }, ...prev]);
   };
 
-  const addUser = (data) => {
-    setUsers((prev) => [...prev, { id: Date.now(), ...data }]);
+  const addUser = async (data) => {
+    const created = await api.createUser({
+    name: data.name,
+    username: data.username,
+    password: data.password,
+    role: data.role,
+  });
+    setUsers((prev) => [...prev, created]);
   };
 
-  if (!user) return <LoginPage onLogin={handleLogin} />;
+  if (!user) {
+    return authView === "register" ? (
+      <RegisterPage
+        onRegister={handleRegister}
+        onBackToLogin={() => setAuthView("login")}
+      />
+    ) : (
+      <LoginPage
+        onLogin={handleLogin}
+        onShowRegister={() => { setRegistered(""); setAuthView("register"); }}
+        successMessage={registered}
+      />
+    );
+  }
 
   const isOwner = user.role === "owner";
 
@@ -176,7 +247,13 @@ function App() {
           )}
 
           {page === "dashboard" && (
-            <Dashboard user={user} products={products} sales={sales} onNewSale={() => setSaleOpen(true)} />
+            <Dashboard 
+            user={user} 
+            products={products} 
+            sales={sales} 
+            onAddProduct={() => setAddProductOpen(true)}
+            onNewSale={() => setSaleOpen(true)} 
+            />
           )}
 
           {page === "transactions" && <TransactionsPage user={user} sales={sales} />}
@@ -215,6 +292,20 @@ function App() {
       {saleOpen && (
         <NewSaleModal products={products} onComplete={handleComplete} onClose={() => setSaleOpen(false)} />
       )}
+      {addProductOpen && (
+        <ProductModal
+          product={null}
+          products={products}
+          categories={[...new Set(products.map((p) => p.category).filter(Boolean))]}
+          onSave={ async(data, id) => {
+          await saveProduct(data, id);
+          setAddProductOpen(false);
+          setNotice("Product added.");
+          setTimeout(() => setNotice(""), 4000);
+        }}
+          onClose={() => setAddProductOpen(false)}
+        />
+        )}
     </div>
   );
 }
