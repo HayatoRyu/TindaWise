@@ -22,7 +22,6 @@ const load = (key, fallback) => {
   }
 };
 
-const SEED_USERS = [];
 
 const fromApi = (p) => ({
   id: p.id,
@@ -34,14 +33,24 @@ const fromApi = (p) => ({
   min: p.minStock,
 });
 
+const fromMovementApi = (m) => ({
+  id: m.id,
+  productId: m.productId,
+  productName: m.productName,
+  type: m.type,
+  qty: m.qty,
+  reason: m.reason,
+  by: m.createdBy,
+  createdAt: m.createdAt,
+});
+
 function App() {
 
   const [user, setUser] = useState(() => load("tw_user", null));
   const [products, setProducts] = useState([]);
   const [sales, setSales] = useState(() => load("tw_sales", []));
-  const [movements, setMovements] = useState(() => load("tw_movements", []));
   const [expenses, setExpenses] = useState(() => load("tw_expenses", []));
-  const [users, setUsers] = useState(() => load("tw_users", SEED_USERS));
+  const [users, setUsers] = useState([]);
   const [notice, setNotice] = useState("");
   const [saleOpen, setSaleOpen] = useState(false);
   const [addProductOpen, setAddProductOpen] = useState(false);
@@ -49,6 +58,7 @@ function App() {
   const [pageParam, setPageParam] = useState(null);
   const [authView, setAuthView] = useState("login");
   const [registered, setRegistered] = useState("");
+  const [movements, setMovements] = useState([]);
 
   useEffect(() => {
   if (!user) return;
@@ -83,9 +93,24 @@ function App() {
     cancelled = true;
   };
 }, [user]);
+  useEffect(() => {
+  if (!user) return;
+  let cancelled = false;
+
+  api.getMovements()
+    .then((list) => {
+      if (!cancelled) setMovements(list.map(fromMovementApi));
+    })
+    .catch((err) => {
+      if (!cancelled) setNotice(err.message);
+    });
+
+  return () => {
+    cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => localStorage.setItem("tw_sales", JSON.stringify(sales)), [sales]);
-  useEffect(() => localStorage.setItem("tw_movements", JSON.stringify(movements)), [movements]);
   useEffect(() => localStorage.setItem("tw_expenses", JSON.stringify(expenses)), [expenses]);
   useEffect(() => {
   if (user) localStorage.setItem("tw_user", JSON.stringify(user));
@@ -114,6 +139,9 @@ function App() {
   const handleLogout = () => {
     localStorage.removeItem("tw_token");
     setUser(null);
+    setProducts([]);
+    setUsers([]);
+    setMovements([]);
     setSaleOpen(false);
     go("dashboard");
   };
@@ -179,23 +207,12 @@ function App() {
     );
   };
 
-  const adjustStock = (id, signedQty, reason) => {
-    const product = products.find((p) => p.id === id);
-    if (!product) return;
-    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, stock: p.stock + signedQty } : p)));
-    setMovements((prev) => [
-      {
-        id: Date.now(),
-        productId: id,
-        productName: product.name,
-        type: "Manual adjustment",
-        qty: signedQty,
-        reason,
-        by: user.name,
-        createdAt: new Date().toISOString(),
-      },
-      ...prev,
-    ]);
+  const adjustStock = async(id, signedQty, reason) => {
+    const updated = await api.adjustStock(id, signedQty, reason);
+    setProducts((prev) => prev.map((p) => (p.id === id ? fromApi(updated) : p)));
+     api.getMovements()
+    .then((list) => setMovements(list.map(fromMovementApi)))
+    .catch(() => {});
   };
 
   const addExpense = (data) => {
@@ -269,6 +286,7 @@ function App() {
               movements={movements}
               initialAdjustId={pageParam}
               onAdjust={adjustStock}
+              isOwner={isOwner}
             />
           )}
 

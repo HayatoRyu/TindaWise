@@ -1,135 +1,60 @@
-import {useEffect, useState} from "react";
+import {useState} from "react";
 
-const inputClass =
-  "w-full min-h-11 rounded-[10px] border border-[#cdb8b0] bg-white px-3.5 text-base text-wine " +
-  "focus-visible:border-berry focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold " +
-  "disabled:opacity-60";
+const input = "w-full min-h-11 rounded-[10px] border border-[#cdb8b0] bg-white px-3.5 text-wine focus-visible:outline-3 focus-visible:outline-gold";
+const btn = "min-h-11 cursor-pointer rounded-[10px] px-5 font-semibold focus-visible:outline-3 focus-visible:outline-gold";
+const emptyForm = {type: "add", qty: "", reason: ""};
 
-const buttonClass =
-  "min-h-11 rounded-[10px] px-5 font-semibold cursor-pointer " +
-  "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold " +
-  "disabled:cursor-not-allowed disabled:opacity-60";
-
-const smallButton =
-  "min-h-9 cursor-pointer rounded-[10px] border border-wine px-3 text-sm font-semibold text-wine " +
-  "focus-visible:outline-3 focus-visible:outline-gold";
-
-function AdjustModal({ product, onSave, onClose }) {
-  const [type, setType] = useState("add");
-  const [qty, setQty] = useState("");
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  const submit = (e) => {
-    e.preventDefault();
-    const n = Number(qty);
-    if (!Number.isInteger(n) || n <= 0) return setError("Quantity must be a whole number above 0.");
-    if (!reason.trim()) return setError("Please enter a reason.");
-    if (type === "deduct" && n > product.stock) return setError(`Only ${product.stock} in stock.`);
-    onSave(product.id, type === "deduct" ? -n : n, reason.trim());
-  };
-
-  const label = "mb-1.5 block text-sm font-semibold";
-
-  return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-wine/70 p-4">
-      <form
-        onSubmit={submit}
-        noValidate
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="adjust-title"
-        className="flex w-full max-w-md flex-col gap-4 rounded-2xl bg-cream p-6"
-      >
-        <div>
-          <h2 id="adjust-title" className="text-2xl font-bold text-berry">Adjust Stock</h2>
-          <p className="mt-1 text-sm text-[#6b4a52]">{product.name} · {product.stock} in stock</p>
-        </div>
-
-        <div>
-          <label htmlFor="a-type" className={label}>Type</label>
-          <select id="a-type" value={type} onChange={(e) => setType(e.target.value)} className={inputClass}>
-            <option value="add">Add</option>
-            <option value="deduct">Deduct</option>
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="a-qty" className={label}>Quantity</label>
-          <input id="a-qty" type="number" min="1" step="1" value={qty} onChange={(e) => setQty(e.target.value)} className={inputClass} />
-        </div>
-
-        <div>
-          <label htmlFor="a-reason" className={label}>Reason</label>
-          <input
-            id="a-reason"
-            placeholder="e.g. New delivery, damaged, expired"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-
-        <div className="flex gap-3">
-          <button type="submit" className={buttonClass + " flex-1 bg-gold text-wine"}>Save Adjustment</button>
-          <button type="button" onClick={onClose} className={buttonClass + " border border-wine text-wine"}>Cancel</button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-export default function InventoryPage({ products, movements, initialAdjustId, onAdjust }) {
+export default function InventoryPage({products, movements, initialAdjustId, onAdjust, isOwner}) {
   const [adjustId, setAdjustId] = useState(initialAdjustId ?? null);
   const [showHistory, setShowHistory] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const product = products.find((p) => p.id === adjustId);
 
-  const adjusting = adjustId !== null ? products.find((p) => p.id === adjustId) : null;
-
-  const handleSave = (id, signedQty, reason) => {
-    onAdjust(id, signedQty, reason);
-    setAdjustId(null);
-    setNotice("Stock updated.");
-    setTimeout(() => setNotice(""), 4000);
+  const openAdjust = (id) => {
+    setAdjustId(id);
+    setForm(emptyForm);
+    setError("");
   };
 
-  const th = "pb-3 pr-4 text-xs font-bold text-[#6b4a52]";
+  const save = async (e) => {
+  e.preventDefault();
+  const qty = Number(form.qty);
+  if (!Number.isInteger(qty) || qty <= 0) return setError("Enter a whole number above 0.");
+  if (!form.reason.trim()) return setError("Reason is required.");
+  if (form.type === "deduct" && qty > product.stock) return setError("Not enough stock.");
+
+  setError("");
+  setSaving(true);
+  try {
+    await onAdjust(product.id, form.type === "deduct" ? -qty : qty, form.reason.trim());
+    setAdjustId(null);
+  } catch (err) {
+    setError(err.message || "Could not save the adjustment.");
+  } finally {
+    setSaving(false);
+  }
+  };
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-berry">Inventory</h1>
-          <p className="mt-1 text-sm text-[#6b4a52]">Current stock of every product</p>
-        </div>
-        <button onClick={() => setShowHistory(!showHistory)} className={buttonClass + " bg-berry text-white"}>
-          {showHistory ? "Hide Movement History" : "Movement History"}
+        <h1 className="text-3xl font-bold text-berry">Inventory</h1>
+        <button onClick={() => setShowHistory(!showHistory)} className={btn + " bg-berry text-white"}>
+          {showHistory ? "Hide History" : "Movement History"}
         </button>
       </div>
 
-      {notice && (
-        <p role="status" className="rounded-[10px] bg-[#d3f1e2] px-4 py-3 text-sm font-semibold text-[#0b5a36]">
-          {notice}
-        </p>
-      )}
-
       <section className="overflow-x-auto rounded-2xl border border-[#ebddd0] bg-white p-6">
-        <table className="w-full min-w-[520px] text-left text-sm">
+        <table className="w-full min-w-[480px] text-left text-sm">
           <thead>
-            <tr>
-              <th className={th}>Product</th>
-              <th className={th}>In stock</th>
-              <th className={th}>Minimum</th>
-              <th className={th}>Status</th>
-              <th className={th}></th>
+            <tr className="border-b border-[#f0e4d8] text-[#6b4a52]">
+              <th className="py-3">Product</th>
+              <th>In stock</th>
+              <th>Minimum</th>
+              <th>Status</th>
+              {isOwner && <th></th>}
             </tr>
           </thead>
           <tbody>
@@ -137,17 +62,19 @@ export default function InventoryPage({ products, movements, initialAdjustId, on
               const low = p.stock <= p.min;
               return (
                 <tr key={p.id} className="border-b border-[#f0e4d8] last:border-0">
-                  <td className="py-3 pr-4 font-semibold">{p.name}</td>
-                  <td className="py-3 pr-4">{p.stock}</td>
-                  <td className="py-3 pr-4">{p.min}</td>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 font-semibold">{p.name}</td>
+                  <td>{p.stock}</td>
+                  <td>{p.min}</td>
+                  <td>
                     <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${low ? "bg-[#ffd9dc] text-[#8a0012]" : "bg-[#d3f1e2] text-[#0b5a36]"}`}>
                       {low ? "LOW" : "OK"}
                     </span>
                   </td>
-                  <td className="py-3 text-right">
-                    <button onClick={() => setAdjustId(p.id)} className={smallButton}>Adjust</button>
-                  </td>
+                  {isOwner && (
+                    <td>
+                      <button onClick={() => openAdjust(p.id)} className="font-semibold text-berry underline">Adjust</button>
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -157,34 +84,32 @@ export default function InventoryPage({ products, movements, initialAdjustId, on
 
       {showHistory && (
         <section className="overflow-x-auto rounded-2xl border border-[#ebddd0] bg-white p-6">
-          <h2 className="mb-3 text-lg font-bold">Stock Movement History</h2>
+          <h2 className="mb-3 text-lg font-bold">Movement History</h2>
           {movements.length === 0 ? (
             <p className="text-sm text-[#6b4a52]">No stock movements yet.</p>
           ) : (
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[560px] text-left text-sm">
               <thead>
-                <tr>
-                  <th className={th}>Product</th>
-                  <th className={th}>Type</th>
-                  <th className={th}>Qty</th>
-                  <th className={th}>Reason</th>
-                  <th className={th}>By</th>
-                  <th className={th}>Date</th>
+                <tr className="border-b border-[#f0e4d8] text-[#6b4a52]">
+                  <th className="py-3">Product</th>
+                  <th>Type</th>
+                  <th>Qty</th>
+                  <th>Reason</th>
+                  <th>By</th>
+                  <th>Date</th>
                 </tr>
               </thead>
               <tbody>
-                {movements.slice(0, 50).map((m) => (
+                {movements.slice(0, 30).map((m) => (
                   <tr key={m.id} className="border-b border-[#f0e4d8] last:border-0">
-                    <td className="py-3 pr-4 font-semibold">{m.productName}</td>
-                    <td className="py-3 pr-4">{m.type}</td>
-                    <td className={`py-3 pr-4 font-bold ${m.qty < 0 ? "text-[#8a0012]" : "text-[#0b5a36]"}`}>
+                    <td className="py-3 font-semibold">{m.productName}</td>
+                    <td>{m.type}</td>
+                    <td className={m.qty < 0 ? "font-bold text-[#8a0012]" : "font-bold text-[#0b5a36]"}>
                       {m.qty > 0 ? `+${m.qty}` : m.qty}
                     </td>
-                    <td className="py-3 pr-4">{m.reason}</td>
-                    <td className="py-3 pr-4">{m.by}</td>
-                    <td className="py-3 text-[#6b4a52]">
-                      {new Date(m.createdAt).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })}
-                    </td>
+                    <td>{m.reason}</td>
+                    <td>{m.by}</td>
+                    <td>{new Date(m.createdAt).toLocaleString("en-PH", {dateStyle: "medium", timeStyle: "short"})}</td>
                   </tr>
                 ))}
               </tbody>
@@ -193,8 +118,50 @@ export default function InventoryPage({ products, movements, initialAdjustId, on
         </section>
       )}
 
-      {adjusting && (
-        <AdjustModal product={adjusting} onSave={handleSave} onClose={() => setAdjustId(null)} />
+      {product && (
+        <div className="fixed inset-0 z-10 flex items-center justify-center bg-wine/70 p-4">
+          <form onSubmit={save} noValidate className="flex w-full max-w-md flex-col gap-3 rounded-2xl bg-cream p-6">
+            <h2 className="text-2xl font-bold text-berry">Adjust Stock</h2>
+            <p className="text-sm text-[#6b4a52]">{product.name} · {product.stock} in stock</p>
+
+            <select
+              aria-label="Type"
+              value={form.type}
+              onChange={(e) => setForm({...form, type: e.target.value})}
+              className={input}
+            >
+              <option value="add">Add</option>
+              <option value="deduct">Deduct</option>
+            </select>
+            <input
+              aria-label="Quantity"
+              type="number"
+              min="1"
+              placeholder="Quantity"
+              value={form.qty}
+              onChange={(e) => setForm({...form, qty: e.target.value})}
+              className={input}
+            />
+            <input
+              aria-label="Reason"
+              placeholder="Reason (e.g. new delivery, damaged)"
+              value={form.reason}
+              onChange={(e) => setForm({...form, reason: e.target.value})}
+              className={input}
+            />
+
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+
+            <div className="flex gap-3">
+              <button type="submit" disabled={saving} className={btn + " flex-1 bg-gold text-wine disabled:opacity-60"}>
+                {saving ? "Saving..." : "Save"}
+              </button>
+              <button type="button" onClick={() => setAdjustId(null)} className={btn + " border border-wine text-wine"}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </>
   );
