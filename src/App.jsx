@@ -11,6 +11,7 @@ import ExpensesPage from "./Components/ExpensesPage";
 import UsersPage from "./Components/UsersPage";
 import {useEffect, useState} from "react";
 import { INITIAL_PRODUCTS, peso} from "./data/products";
+import * as api from "./api";
 
 const load = (key, fallback) => {
   try{
@@ -26,7 +27,7 @@ const SEED_USERS = [
 
 function App() {
 
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => load("tw_user", null));
   const [products, setProducts] = useState(() => load("tw_products", INITIAL_PRODUCTS));
   const [sales, setSales] = useState(() => load("tw_sales", []));
   const [movements, setMovements] = useState(() => load("tw_movements", []));
@@ -34,7 +35,7 @@ function App() {
   const [users, setUsers] = useState(() => load("tw_users", SEED_USERS));
   const [notice, setNotice] = useState("");
   const [saleOpen, setSaleOpen] = useState(false);
-  const [page, setPage] = useState("dashboard");
+  const [page, setPage] = useState(() => load("tw_page", "dashboard"));
   const [pageParam, setPageParam] = useState(null);
 
   useEffect(() => localStorage.setItem("tw_products", JSON.stringify(products)), [products]);
@@ -42,6 +43,12 @@ function App() {
   useEffect(() => localStorage.setItem("tw_movements", JSON.stringify(movements)), [movements]);
   useEffect(() => localStorage.setItem("tw_expenses", JSON.stringify(expenses)), [expenses]);
   useEffect(() => localStorage.setItem("tw_users", JSON.stringify(users)), [users]);
+  useEffect(() => {
+  if (user) localStorage.setItem("tw_user", JSON.stringify(user));
+  else localStorage.removeItem("tw_user");
+  }, [user]);
+
+  useEffect(() => localStorage.setItem("tw_page", JSON.stringify(page)), [page]);
 
   const go = (nextPage, param = null) => {
     setPageParam(param);
@@ -49,11 +56,13 @@ function App() {
   };
 
   const handleLogin = async (role, { username, password }) => {
-    if (password.length < 6) throw new Error("Incorrect username or password.");
-    setUser({ role, name: username });
+    const res = await api.login(role, username, password);
+    localStorage.setItem("tw_token", res.token);
+    setUser({ role: res.role, name: res.name });
   };
 
   const handleLogout = () => {
+    localStorage.removeItem("tw_token");
     setUser(null);
     setSaleOpen(false);
     go("dashboard");
