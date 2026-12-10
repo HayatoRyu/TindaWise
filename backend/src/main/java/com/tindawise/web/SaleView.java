@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
-// What the browser receives. Profit is null for cashiers.
+
 public record SaleView(Long id, BigDecimal total, BigDecimal profit, String cashier, Instant createdAt, List<ItemView> items) {
   public record ItemView(Long productId, String name, BigDecimal price, int qty) {}
 

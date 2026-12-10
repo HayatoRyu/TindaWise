@@ -23,7 +23,7 @@ public class ReportController {
 
   public ReportController(SaleRepository sales, ExpenseRepository expenses) { this.sales = sales; this.expenses = expenses; }
 
-  // /api/reports/summary?from=2026-12-01&to=2026-12-07  (defaults to the last 7 days)
+  
   @GetMapping("/summary")
   public Report summary(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {

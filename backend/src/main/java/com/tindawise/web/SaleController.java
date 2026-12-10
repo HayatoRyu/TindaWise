@@ -13,7 +13,7 @@ public class SaleController {
 
   public SaleController(SaleService service, SaleRepository sales) { this.service = service; this.sales = sales; }
 
-  // Owner sees every sale. A cashier sees only their own.
+  
   @GetMapping
   public List<SaleView> all(Authentication auth) {
     boolean owner = Auth.isOwner(auth);

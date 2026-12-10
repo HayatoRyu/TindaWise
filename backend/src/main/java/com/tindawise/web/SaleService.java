@@ -23,7 +23,6 @@ public class SaleService {
     this.products = products; this.sales = sales; this.movements = movements;
   }
 
-  // One transaction: if anything fails, nothing is saved and no stock is deducted.
   @Transactional
   public Sale record(Request req, String cashier) {
     if (req == null || req.items() == null || req.items().isEmpty())

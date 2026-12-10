@@ -25,7 +25,7 @@ public class InventoryController {
   @GetMapping("/movements")
   public List<StockMovement> history() { return movements.findAllByOrderByCreatedAtDesc(); }
 
-  // qty is positive to add stock and negative to remove it
+
   @PostMapping("/adjust")
   @PreAuthorize("hasRole('OWNER')")
   @Transactional

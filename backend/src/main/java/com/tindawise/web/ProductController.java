@@ -43,7 +43,7 @@ public class ProductController {
     return ProductView.of(products.save(p), true);
   }
 
-  // Stock is NOT changed here. Use /api/inventory/adjust so every change is logged.
+
   @PutMapping("/{id}")
   @PreAuthorize("hasRole('OWNER')")
   public ProductView update(@PathVariable Long id, @RequestBody ProductRequest r) {
