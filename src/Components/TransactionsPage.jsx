@@ -2,7 +2,7 @@ import { peso } from "../data/products";
 
 export default function TransactionsPage({ user, sales }) {
   const isOwner = user.role === "owner";
-  const rows = isOwner ? sales : sales.filter((s) => s.cashier === user.name);
+  const rows = sales;
   const th = "py-3 pr-4 font-semibold";
 
   return (
