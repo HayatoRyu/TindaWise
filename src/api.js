@@ -15,13 +15,14 @@ async function request(path, options = {}) {
     localStorage.removeItem("tw_token");
     localStorage.removeItem("tw_user");
     window.location.reload();
+    throw new Error("Session expired. Please log in again.");
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.message || "Something went wrong. Please try again.");
   }
   if (res.status === 204) return null;
-
+  
 
   return res.json();
   

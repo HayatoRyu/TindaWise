@@ -10,12 +10,13 @@ import lombok.*;
 public class SaleItem {
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
   @ManyToOne @JsonIgnore private Sale sale;
+  private Long productId;
   private String name;
   private BigDecimal price;
   private BigDecimal cost;
   private int qty;
 
-  public SaleItem(String name, BigDecimal price, BigDecimal cost, int qty) {
-    this.name = name; this.price = price; this.cost = cost; this.qty = qty;
+  public SaleItem(Long productId, String name, BigDecimal price, BigDecimal cost, int qty) {
+    this.productId = productId; this.name = name; this.price = price; this.cost = cost; this.qty = qty;
   }
 }

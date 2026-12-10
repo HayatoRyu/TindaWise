@@ -76,16 +76,21 @@ export default function ReportsPage({ sales, products, expenses }) {
   const maxBar = Math.max(...buckets.map((b) => b.total), 0);
 
   const unitsById = {};
+  const unitsByName = {};
   periodSales.forEach((s) => {
-    s.items.forEach((i) => {
-      unitsById[i.id] = (unitsById[i.id] || 0) + i.qty;
-    });
+  s.items.forEach((i) => {
+    if (i.productId != null) {
+      unitsById[i.productId] = (unitsById[i.productId] || 0) + i.qty;
+    } else {
+      unitsByName[i.name] = (unitsByName[i.name] || 0) + i.qty;
+    }
   });
+});
 
   const best = products
-    .map((p) => ({ ...p, units: unitsById[p.id] || 0 }))
-    .sort((a, b) => b.units - a.units)
-    .slice(0, 5);
+  .map((p) => ({ ...p, units: unitsByName[p.name] || unitsById[p.id] || 0 }))
+  .sort((a, b) => b.units - a.units)
+  .slice(0, 5);
 
   const [chartTitle, chartSub] = CHART_TITLE[tab];
   const th = "pb-3 pr-4 text-xs font-bold text-[#6b4a52]";

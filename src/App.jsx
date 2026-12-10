@@ -44,6 +44,8 @@ const fromMovementApi = (m) => ({
   createdAt: m.createdAt,
 });
 
+const fromExpenseApi = (e) => ({ ...e, date: e.expenseDate ?? e.date });
+
 function App() {
 
   const [user, setUser] = useState(() => load("tw_user", null));
@@ -113,7 +115,9 @@ function App() {
   useEffect(() => {
   if (!user) return;
   api.getSales().then(setSales).catch((err) => setNotice(err.message));
-  api.getExpenses().then(setExpenses).catch((err) => setNotice(err.message));
+  if (user.role === "owner") {
+    api.getExpenses().then((list) => setExpenses(list.map(fromExpenseApi))).catch((err) => setNotice(err.message));
+  }
   }, [user]);
 
   useEffect(() => {
@@ -146,6 +150,8 @@ function App() {
     setProducts([]);
     setUsers([]);
     setMovements([]);
+    setSales([]);
+    setExpenses([]);
     setSaleOpen(false);
     go("dashboard");
   };
@@ -201,7 +207,7 @@ function App() {
 
   const addExpense = async (data) => {
   const saved = await api.createExpense(data);
-  setExpenses((prev) => [saved, ...prev]);
+  setExpenses((prev) => [fromExpenseApi(saved), ...prev]);
   };
 
   const addUser = async (data) => {

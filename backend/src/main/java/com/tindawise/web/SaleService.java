@@ -43,7 +43,7 @@ public class SaleService {
       BigDecimal qty = BigDecimal.valueOf(line.qty());
       total = total.add(p.getPrice().multiply(qty));   // price always comes from the database
       profit = profit.add(p.getPrice().subtract(p.getCost()).multiply(qty));
-      sale.addItem(new SaleItem(p.getName(), p.getPrice(), p.getCost(), line.qty()));
+      sale.addItem(new SaleItem(p.getId(),p.getName(), p.getPrice(), p.getCost(), line.qty()));
       movements.save(new StockMovement(p.getId(), p.getName(), "Sale deduction", -line.qty(), "Sale", cashier));
     }
     sale.setTotal(total); sale.setProfit(profit);
