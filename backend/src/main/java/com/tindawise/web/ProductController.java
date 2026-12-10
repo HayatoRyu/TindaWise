@@ -4,11 +4,15 @@ import com.tindawise.model.Product;
 import com.tindawise.repo.ProductRepository;
 import java.math.BigDecimal;
 import java.util.List;
+
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+
 
 @RestController
 @RequestMapping("/api/products")
@@ -56,5 +60,20 @@ public class ProductController {
     p.setCost(r.cost());
     p.setPrice(r.price());
     p.setMinStock(r.minStock() == null ? 10 : Math.max(0, r.minStock()));
+  }
+
+  @DeleteMapping("/{id}")
+  @PreAuthorize("hasRole('OWNER')")
+  public ResponseEntity<Void> delete(@PathVariable Long id) {
+    if (!products.existsById(id)) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found.");
+    }
+    try {
+      products.deleteById(id);
+    } catch (DataIntegrityViolationException e) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT,
+          "This product has sales or stock history and can't be deleted.");
+    }
+    return ResponseEntity.noContent().build();
   }
 }

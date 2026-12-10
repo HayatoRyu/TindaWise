@@ -20,7 +20,11 @@ async function request(path, options = {}) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.message || "Something went wrong. Please try again.");
   }
+  if (res.status === 204) return null;
+
+
   return res.json();
+  
 }
 
 const post = (path, data) => request(path, { method: "POST", body: JSON.stringify(data) });
@@ -38,6 +42,7 @@ export const getSummary = () => request("/dashboard/summary");
 export const getProducts = () => request("/products");
 export const createProduct = (p) => post("/products", p);       // { name, category, cost, price, stock, minStock }
 export const updateProduct = (id, p) => put(`/products/${id}`, p);
+export const deleteProduct = (id) => request(`/products/${id}`, { method: "DELETE" });
 
 
 export const getMovements = () => request("/inventory/movements");

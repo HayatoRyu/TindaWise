@@ -48,8 +48,8 @@ function App() {
 
   const [user, setUser] = useState(() => load("tw_user", null));
   const [products, setProducts] = useState([]);
-  const [sales, setSales] = useState(() => load("tw_sales", []));
-  const [expenses, setExpenses] = useState(() => load("tw_expenses", []));
+  const [sales, setSales] = useState([]);
+  const [expenses, setExpenses] = useState([]);
   const [users, setUsers] = useState([]);
   const [notice, setNotice] = useState("");
   const [saleOpen, setSaleOpen] = useState(false);
@@ -110,8 +110,12 @@ function App() {
     };
   }, [user]);
 
-  useEffect(() => localStorage.setItem("tw_sales", JSON.stringify(sales)), [sales]);
-  useEffect(() => localStorage.setItem("tw_expenses", JSON.stringify(expenses)), [expenses]);
+  useEffect(() => {
+  if (!user) return;
+  api.getSales().then(setSales).catch((err) => setNotice(err.message));
+  api.getExpenses().then(setExpenses).catch((err) => setNotice(err.message));
+  }, [user]);
+
   useEffect(() => {
   if (user) localStorage.setItem("tw_user", JSON.stringify(user));
   else localStorage.removeItem("tw_user");
@@ -146,49 +150,24 @@ function App() {
     go("dashboard");
   };
 
-  const completeSale = (cart) => {
-    const items = cart.map(({ id, qty }) => {
-      const p = products.find((x) => x.id === id);
-      return { id, name: p.name, price: p.price, cost: p.cost, qty };
-    });
-
-    const sale = {
-      id: Date.now(),
-      items,
-      total: items.reduce((s, i) => s + i.price * i.qty, 0),
-      profit: items.reduce((s, i) => s + (i.price - i.cost) * i.qty, 0),
-      cashier: user.name,
-      createdAt: new Date().toISOString(),
+  const completeSale = async (cart) => {
+    const saved = await api.createSale(cart.map(({id, qty}) => ({productId: id, qty})));
+    setSales((prev) => [saved, ...prev]);
+    const [prods, moves] = await Promise.all([api.getProducts(), api.getMovements()]);
+    setProducts(prods.map(fromApi));
+    setMovements(moves.map(fromMovementApi));
+    return saved;
     };
 
-    setSales((prev) => [sale, ...prev]);
-    setProducts((prev) =>
-      prev.map((p) => {
-        const line = cart.find((c) => c.id === p.id);
-        return line ? { ...p, stock: p.stock - line.qty } : p;
-      })
-    );
-    setMovements((prev) => [
-      ...items.map((i) => ({
-        id: `${sale.id}-${i.id}`,
-        productId: i.id,
-        productName: i.name,
-        type: "Sale deduction",
-        qty: -i.qty,
-        reason: "Sale",
-        by: user.name,
-        createdAt: sale.createdAt,
-      })),
-      ...prev,
-    ]);
-    return sale;
-  };
-
-  const handleComplete = (cart) => {
-    const sale = completeSale(cart);
+  const handleComplete = async (cart) => {
+  try {
+    const sale = await completeSale(cart);
     setSaleOpen(false);
     setNotice(`Sale completed. Total: ${peso(sale.total)}`);
     setTimeout(() => setNotice(""), 5000);
+    } catch (err) {
+    setNotice(err.message || "Could not save the sale.");
+    }
   };
 
   const saveProduct = async (data, id) => {
@@ -207,6 +186,11 @@ function App() {
     );
   };
 
+  const deleteProduct = async (id) => {
+  await api.deleteProduct(id);
+  setProducts((prev) => prev.filter((p) => p.id !== id));
+  };
+
   const adjustStock = async(id, signedQty, reason) => {
     const updated = await api.adjustStock(id, signedQty, reason);
     setProducts((prev) => prev.map((p) => (p.id === id ? fromApi(updated) : p)));
@@ -215,8 +199,9 @@ function App() {
     .catch(() => {});
   };
 
-  const addExpense = (data) => {
-    setExpenses((prev) => [{ id: Date.now(), ...data }, ...prev]);
+  const addExpense = async (data) => {
+  const saved = await api.createExpense(data);
+  setExpenses((prev) => [saved, ...prev]);
   };
 
   const addUser = async (data) => {
@@ -276,7 +261,7 @@ function App() {
           {page === "transactions" && <TransactionsPage user={user} sales={sales} />}
 
           {page === "products" && isOwner && (
-            <ProductsPage products={products} isOwner={isOwner} onSave={saveProduct} />
+            <ProductsPage products={products} isOwner={isOwner} onSave={saveProduct} onDelete={deleteProduct} />
           )}
 
           {page === "inventory" && (

@@ -96,10 +96,11 @@ export function ProductModal({product, products, categories = [], onSave, onClos
   );
 }
 
-export default function ProductsPage({products, isOwner, onSave}) {
+export default function ProductsPage({products, isOwner, onSave, onDelete}) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
-  const [editing, setEditing] = useState(null); // null, "new", or the product being edited
+  const [editing, setEditing] = useState(null); 
+  const [deleteError, setDeleteError] = useState("");
 
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
 
@@ -112,6 +113,16 @@ export default function ProductsPage({products, isOwner, onSave}) {
     p.name.toLowerCase().includes(search.toLowerCase()) &&
     (status === "all" || (status === "low") === (p.stock <= p.min))
   );
+
+  const handleDelete = async (p) => {
+    if (!window.confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
+    setDeleteError("");
+    try {
+      await onDelete(p.id);
+    } catch (err) {
+      setDeleteError(err.message || "Could not delete the product.");
+    }
+  };
 
   return (
     <>
@@ -136,6 +147,8 @@ export default function ProductsPage({products, isOwner, onSave}) {
           <option value="low">LOW</option>
         </select>
       </div>
+
+      {deleteError && <p role="alert" className="text-sm text-red-600">{deleteError}</p>}
 
       <section className="overflow-x-auto rounded-2xl border border-[#ebddd0] bg-white p-6">
         <table className="w-full min-w-150 text-left text-sm">
@@ -166,8 +179,9 @@ export default function ProductsPage({products, isOwner, onSave}) {
                     </span>
                   </td>
                   {isOwner && (
-                    <td>
+                    <td className = "whitespace-nowrap">
                       <button onClick={() => setEditing(p)} className="font-semibold text-berry underline">Edit</button>
+                      <button onClick={() => handleDelete(p)} className="ml-4 font-semibold text-red-600 underline">Delete</button>
                     </td>
                   )}
                 </tr>
