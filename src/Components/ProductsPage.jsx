@@ -14,12 +14,14 @@ const fields = [
 ];
 
 const blankForm = {name: "", category: "", cost: "", price: "", stock: "", min: 10};
+const PAGE_SIZE = 25;
 
 export function ProductModal({product, products, categories = [], onSave, onClose}) {
   const [form, setForm] = useState(() => (product ? {...product} : blankForm));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const isNew = !product;
+  
 
   const change = (e) => setForm({...form, [e.target.name]: e.target.value});
 
@@ -101,11 +103,13 @@ export default function ProductsPage({products, isOwner, onSave, onDelete}) {
   const [status, setStatus] = useState("all");
   const [editing, setEditing] = useState(null); 
   const [deleteError, setDeleteError] = useState("");
+  const [pageNum, setPageNum] = useState(1);
+  const smallButton = "min-h-9 cursor-pointer rounded-[10px] border border-wine px-3 text-sm font-semibold text-wine focus-visible:outline-3 focus-visible:outline-gold";
 
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
 
   const handleSave = async (data, id) => {
-    await onSave(data, id); // if this throws, the modal stays open and shows the message
+    await onSave(data, id); 
     setEditing(null);
   };
 
@@ -113,6 +117,10 @@ export default function ProductsPage({products, isOwner, onSave, onDelete}) {
     p.name.toLowerCase().includes(search.toLowerCase()) &&
     (status === "all" || (status === "low") === (p.stock <= p.min))
   );
+
+  const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const current = Math.min(pageNum, totalPages);
+  const visible = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 
   const handleDelete = async (p) => {
     if (!window.confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
@@ -138,10 +146,10 @@ export default function ProductsPage({products, isOwner, onSave, onDelete}) {
           aria-label="Search products"
           placeholder="Search by name"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPageNum(1); }}
           className={input}
         />
-        <select aria-label="Stock status" value={status} onChange={(e) => setStatus(e.target.value)} className={input}>
+        <select aria-label="Stock status" value={status} onChange={(e) => { setStatus(e.target.value); setPageNum(1); }} className={input}>
           <option value="all">All stock status</option>
           <option value="ok">OK</option>
           <option value="low">LOW</option>
@@ -164,7 +172,8 @@ export default function ProductsPage({products, isOwner, onSave, onDelete}) {
             </tr>
           </thead>
           <tbody>
-            {shown.map((p) => {
+            {visible.map((p) => {
+              
               const low = p.stock <= p.min;
               return (
                 <tr key={p.id} className="border-b border-[#f0e4d8] last:border-0">
@@ -190,6 +199,15 @@ export default function ProductsPage({products, isOwner, onSave, onDelete}) {
           </tbody>
         </table>
         {shown.length === 0 && <p className="py-4 text-center text-sm text-[#6b4a52]">No products found.</p>}
+        <div className="flex items-center justify-between pt-4 text-sm">
+        <span>
+              Showing {shown.length === 0 ? 0 : (current - 1) * PAGE_SIZE + 1}–{Math.min(current * PAGE_SIZE, shown.length)} of {shown.length}
+        </span>
+        <div className="flex gap-2">
+            <button disabled={current === 1} onClick={() => setPageNum(current - 1)} className={smallButton + " disabled:opacity-50"}>Previous</button>
+            <button disabled={current === totalPages} onClick={() => setPageNum(current + 1)} className={smallButton + " disabled:opacity-50"}>Next</button>
+        </div>
+      </div>
       </section>
 
       {editing && (

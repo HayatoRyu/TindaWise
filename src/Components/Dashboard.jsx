@@ -20,6 +20,9 @@ export default function Dashboard({sales, onNewSale, onAddProduct, products, use
     const salesToday = todaySales.reduce((sum, s) => sum + s.total, 0);
     const profitToday = todaySales.reduce((sum, s) => sum + s.profit, 0);
     const lowStock = products.filter((p) => p.stock <= p.min);
+    const inventoryPreview = [...products]
+    .sort((a, b) => (a.stock <= a.min ? 0 : 1) - (b.stock <= b.min ? 0 : 1))
+    .slice(0, 5);
 
     return (
         <>
@@ -88,7 +91,7 @@ export default function Dashboard({sales, onNewSale, onAddProduct, products, use
                                <span className="text-center">Status</span>
                             </div>
                         <ul>
-                            {products.map((p) => {
+                            {inventoryPreview.map((p) => {
                                 const low = p.stock <= p.min;
                                 return(
                                     <li key={p.id} className={`${cols} border-b border-[#f0e4d8] py-3 text-sm last:border-0`}>
@@ -100,7 +103,12 @@ export default function Dashboard({sales, onNewSale, onAddProduct, products, use
                                     </li>
                                 );
                             })}
-                         </ul>
+                            </ul>
+                            {products.length > inventoryPreview.length && (
+                                <p className="pt-3 text-xs text-[#6b4a52]">
+                                    Showing {inventoryPreview.length} of {products.length} products. Low stock items are listed first.
+                                </p>
+                            )}
                     </section>
                 </div>
             </>
