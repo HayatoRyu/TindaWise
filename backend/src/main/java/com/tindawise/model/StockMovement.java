@@ -8,9 +8,9 @@ import lombok.*;
 public class StockMovement {
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
   private Long productId;
-  private String productName;   // copied so history survives if a product is renamed
-  private String type;          // "Sale deduction" or "Manual adjustment"
-  private int qty;              // negative = stock out, positive = stock in
+  private String productName;   
+  private String type;          
+  private int qty;              
   private String reason;
   private String createdBy;
   private Instant createdAt;

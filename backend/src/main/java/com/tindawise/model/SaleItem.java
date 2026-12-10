@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import lombok.*;
 
-// Price and cost are copied here so old reports stay correct if a product's price changes later.
 @Entity @Getter @Setter @NoArgsConstructor
 public class SaleItem {
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
