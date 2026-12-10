@@ -47,7 +47,7 @@ export default function InventoryPage({products, movements, initialAdjustId, onA
       </div>
 
       <section className="overflow-x-auto rounded-2xl border border-[#ebddd0] bg-white p-6">
-        <table className="w-full min-w-[480px] text-left text-sm">
+        <table className="w-full min-w-120 text-left text-sm">
           <thead>
             <tr className="border-b border-[#f0e4d8] text-[#6b4a52]">
               <th className="py-3">Product</th>
@@ -88,7 +88,7 @@ export default function InventoryPage({products, movements, initialAdjustId, onA
           {movements.length === 0 ? (
             <p className="text-sm text-[#6b4a52]">No stock movements yet.</p>
           ) : (
-            <table className="w-full min-w-[560px] text-left text-sm">
+            <table className="w-full min-w-140 text-left text-sm">
               <thead>
                 <tr className="border-b border-[#f0e4d8] text-[#6b4a52]">
                   <th className="py-3">Product</th>

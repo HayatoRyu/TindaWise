@@ -138,7 +138,7 @@ export default function ProductsPage({products, isOwner, onSave}) {
       </div>
 
       <section className="overflow-x-auto rounded-2xl border border-[#ebddd0] bg-white p-6">
-        <table className="w-full min-w-[600px] text-left text-sm">
+        <table className="w-full min-w-150 text-left text-sm">
           <thead>
             <tr className="border-b border-[#f0e4d8] text-[#6b4a52]">
               <th className="py-3">Product</th>
